@@ -3,6 +3,13 @@
 #include <openssl/kdf.h>
 #include <string.h>
 
+/**
+ * @brief Derives a key using KBKDF.
+ * @param out The output buffer for the derived key (32 bytes).
+ * @param key The input key (32 bytes).
+ * @param nonce The nonce (24 bytes).
+ * @return 1 on success, 0 on failure.
+ */
 int derive_key(unsigned char out[32], const unsigned char key[32],
                const unsigned char nonce[24]) {
     EVP_KDF *kdf = EVP_KDF_fetch(NULL, "KBKDF", NULL);
@@ -27,6 +34,16 @@ int derive_key(unsigned char out[32], const unsigned char key[32],
     return res == 1;
 }
 
+/**
+ * @brief Encrypts and authenticates data using AES-256-GCM.
+ * @param plaintext The plaintext to encrypt.
+ * @param plaintext_len The length of the plaintext.
+ * @param key The key (32 bytes).
+ * @param nonce The nonce (12 bytes).
+ * @param[out] ciphertext The buffer for the ciphertext. The caller must free
+ * this buffer.
+ * @return The length of the ciphertext on success, -1 on failure.
+ */
 int seal_aes_256_gcm(const unsigned char *plaintext, size_t plaintext_len,
                      const unsigned char key[32], const unsigned char nonce[12],
                      unsigned char **ciphertext) {
@@ -61,6 +78,16 @@ err:
     return -1;
 }
 
+/**
+ * @brief Decrypts and authenticates data using AES-256-GCM.
+ * @param ciphertext The ciphertext to decrypt.
+ * @param ciphertext_len The length of the ciphertext.
+ * @param key The key (32 bytes).
+ * @param nonce The nonce (12 bytes).
+ * @param[out] plaintext The buffer for the plaintext. The caller must free this
+ * buffer.
+ * @return The length of the plaintext on success, -1 on failure.
+ */
 int open_aes_256_gcm(const unsigned char *ciphertext, size_t ciphertext_len,
                      const unsigned char key[32], const unsigned char nonce[12],
                      unsigned char **plaintext) {
@@ -97,6 +124,16 @@ err:
     return -1;
 }
 
+/**
+ * @brief Encrypts and authenticates data using XAES-256-GCM.
+ * @param plaintext The plaintext to encrypt.
+ * @param plaintext_len The length of the plaintext.
+ * @param key The key (32 bytes).
+ * @param nonce The nonce (24 bytes).
+ * @param[out] ciphertext The buffer for the ciphertext. The caller must free
+ * this buffer.
+ * @return The length of the ciphertext on success, -1 on failure.
+ */
 int seal_xaes_256_gcm(const unsigned char *plaintext, size_t plaintext_len,
                       const unsigned char key[32], const unsigned char nonce[24],
                       unsigned char **ciphertext) {
@@ -105,6 +142,16 @@ int seal_xaes_256_gcm(const unsigned char *plaintext, size_t plaintext_len,
     return seal_aes_256_gcm(plaintext, plaintext_len, derived_key, nonce + 12, ciphertext);
 }
 
+/**
+ * @brief Decrypts and authenticates data using XAES-256-GCM.
+ * @param ciphertext The ciphertext to decrypt.
+ * @param ciphertext_len The length of the ciphertext.
+ * @param key The key (32 bytes).
+ * @param nonce The nonce (24 bytes).
+ * @param[out] plaintext The buffer for the plaintext. The caller must free this
+ * buffer.
+ * @return The length of the plaintext on success, -1 on failure.
+ */
 int open_xaes_256_gcm(const unsigned char *ciphertext, size_t ciphertext_len,
                       const unsigned char key[32], const unsigned char nonce[24],
                       unsigned char **plaintext) {
@@ -113,6 +160,10 @@ int open_xaes_256_gcm(const unsigned char *ciphertext, size_t ciphertext_len,
     return open_aes_256_gcm(ciphertext, ciphertext_len, derived_key, nonce + 12, plaintext);
 }
 
+/**
+ * @brief Main function to demonstrate XAES-256-GCM encryption and decryption.
+ * @return 0 on success, 1 on failure.
+ */
 int main() {
     const unsigned char key[32] = {
         0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,

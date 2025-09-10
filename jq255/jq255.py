@@ -41,10 +41,23 @@
 # incorrect results will be returned.
 
 class Zmod:
+    """A class for modular arithmetic.
+
+    This class implements arithmetic operations in the ring of integers modulo m.
+
+    Attributes:
+        m: The modulus.
+        encodedLen: The number of bytes required to encode an element.
+        zero: The zero element.
+        one: The one element.
+        minus_one: The minus one element.
+    """
+
     def __init__(self, m):
-        """
-        Initialize for the provided modulus. The modulus must be convertible
-        to a positive integer of value at least 2.
+        """Initializes a Zmod instance.
+
+        Args:
+            m: The modulus. Must be a positive integer >= 2.
         """
         m = int(m)
         if m < 2:
@@ -56,21 +69,37 @@ class Zmod:
         self.minus_one = Zmod.Element(self, m - 1)
 
     def __call__(self, x):
-        """
-        Make a ring element. If x is already an element of this ring,
-        then it is returned as is. Otherwise, x is converted to an integer,
-        which is reduced modulo the ring modulus, and used to make a new
-        value.
+        """Creates a ring element.
+
+        If x is already an element of this ring, it is returned as is. Otherwise,
+        x is converted to an integer, reduced modulo the ring modulus, and a new
+        element is returned.
+
+        Args:
+            x: The value to convert to a ring element.
+
+        Returns:
+            A ring element.
         """
         if isinstance(x, Zmod.Element) and (x.ring is self):
             return x
         return Zmod.Element(self, int(x) % self.m)
 
     def Decode(self, bb):
-        """
-        Decode an element from bytes (exactly the number of bytes matching
-        the modulus length). Unsigned little-endian convention is used.
-        If the value is not lower than the modulus, an exception is thrown.
+        """Decodes an element from bytes.
+
+        The number of bytes must match the modulus length. Unsigned little-endian
+        convention is used.
+
+        Args:
+            bb: The bytes to decode.
+
+        Returns:
+            The decoded ring element.
+
+        Raises:
+            Exception: If the byte length is incorrect or the value is not
+                       less than the modulus.
         """
         if len(bb) != self.encodedLen:
             raise Exception('Invalid encoded value (wrong length = {0})'.format(len(bb)))
@@ -80,16 +109,30 @@ class Zmod:
         return Zmod.Element(self, x)
 
     def DecodeReduce(self, bb):
-        """
-        Decode an element from bytes. All provided bytes are read, in
-        unsigned little-endian convention; the value is then reduced
-        modulo the ring modulus.
+        """Decodes an element from bytes and reduces it.
+
+        All provided bytes are read in unsigned little-endian convention, and the
+        resulting value is reduced modulo the ring modulus.
+
+        Args:
+            bb: The bytes to decode.
+
+        Returns:
+            The decoded and reduced ring element.
         """
         x = int.from_bytes(bb, byteorder='little')
         return Zmod.Element(self, x % self.m)
 
     class Element:
+        """Represents an element in the ring of integers modulo m."""
+
         def __init__(self, ring, value):
+            """Initializes an Element instance.
+
+            Args:
+                ring: The Zmod ring this element belongs to.
+                value: The integer value of the element.
+            """
             self.ring = ring
             self.x = int(value)
 
@@ -100,8 +143,10 @@ class Zmod:
                 raise AttributeError()
 
         def __int__(self):
-            """
-            Conversion to an integer returns the value in the 0..m-1 range.
+            """Converts the element to an integer.
+
+            Returns:
+                The integer value of the element in the range 0..m-1.
             """
             return self.x
 
@@ -299,9 +344,21 @@ class Zmod:
             return s
 
         def is_zero(self):
+            """Checks if the element is zero.
+
+            Returns:
+                True if the element is zero, False otherwise.
+            """
             return self.x == 0
 
         def is_square(self):
+            """Checks if the element is a quadratic residue.
+
+            This function works only if the modulus is odd.
+
+            Returns:
+                True if the element is a square, False otherwise.
+            """
             # This function works only if the modulus is odd.
             #
             # This is a Legendre/Jacobi symbol, that follows the same
@@ -328,11 +385,14 @@ class Zmod:
             return ls == 1
 
         def is_negative(self):
-            """
-            Test whether this value is "negative". A field element is
-            formally declared negative if its representation as an
-            integer in the 0 to m-1 range (with m being the field
-            modulus) is an odd integer.
+            """Checks if the element is "negative".
+
+            A field element is formally declared negative if its representation as an
+            integer in the 0 to m-1 range (with m being the field modulus) is an
+            odd integer.
+
+            Returns:
+                True if the element is negative, False otherwise.
             """
             return (self.x & 1) != 0
 
@@ -365,7 +425,31 @@ Scalar255s = Zmod(2**254 + 56904135270672826811114353017034461895)
 # or by using the functions and operators on existing points.
 
 class Jq255Curve:
+    """A class representing a jq255 curve.
+
+    Attributes:
+        name: The name of the curve.
+        dname: The display name of the curve.
+        bname: The binary name of the curve.
+        K: The base field of the curve.
+        SF: The scalar field of the curve.
+        a: The 'a' coefficient of the curve equation.
+        b: The 'b' coefficient of the curve equation.
+        eta: A square root of -1 in the base field (for jq255e).
+        nonQR: A non-quadratic residue in the base field (for jq255s).
+        ap: -2*a
+        bp: a^2 - 4*b
+        encodedLen: The number of bytes required to encode a point.
+        N: The neutral element of the group.
+        G: The generator of the group.
+    """
+
     def __init__(self, name):
+        """Initializes a Jq255Curve instance.
+
+        Args:
+            name: The name of the curve ('jq255e' or 'jq255s').
+        """
         if name == 'jq255e' or name == 'Jq255e':
             name = 'jq255e'
             self.dname = 'Jq255e'
@@ -399,10 +483,17 @@ class Jq255Curve:
         self.G = Jq255Curve.Point(self, Gx**2 - self.b, GZ, Gu*GZ, (Gu**2)*GZ)
 
     def __call__(self, e, u):
-        """
-        Instantiate a point from its (e,u) coordinates. The two provided
-        values are converted to field elements, and they are verified to
-        match the curve equation.
+        """Instantiates a point from its (e,u) coordinates.
+
+        The two provided values are converted to field elements, and they are
+        verified to match the curve equation.
+
+        Args:
+            e: The e coordinate.
+            u: The u coordinate.
+
+        Returns:
+            A point on the curve.
         """
         e = self.K(e)
         u = self.K(u)
@@ -411,9 +502,15 @@ class Jq255Curve:
         return Jq255Curve.Point(self, e, self.K.one, u, u**2)
 
     def Decode(self, bb):
-        """
-        Decode 32 bytes (bb) into a point. This function enforces canonical
-        representation.
+        """Decodes 32 bytes into a point.
+
+        This function enforces canonical representation.
+
+        Args:
+            bb: The bytes to decode.
+
+        Returns:
+            A point on the curve.
         """
         u = self.K.Decode(bb)
         t = u**2
@@ -426,8 +523,15 @@ class Jq255Curve:
         #     e = -e
         return Jq255Curve.Point(self, e, self.K.one, u, t)
 
-    # Field-to-group map, for jq255e.
     def map_to_jq255e(self, f):
+        """Maps a field element to a point on the jq255e curve.
+
+        Args:
+            f: The field element to map.
+
+        Returns:
+            A point on the curve.
+        """
         if f.is_zero():
             return self.N
         x1 = 4*(f**2) - 7
@@ -448,8 +552,15 @@ class Jq255Curve:
         (E, EE) = (X**2 + 2*(XX**2), X**2 - 2*(XX**2))
         return Jq255Curve.Point(self, E*(UU**2), EE*(UU**2), U*UU*EE, (U**2)*EE)
 
-    # Field-to-group map, for jq255s.
     def map_to_jq255s(self, f):
+        """Maps a field element to a point on the jq255s curve.
+
+        Args:
+            f: The field element to map.
+
+        Returns:
+            A point on the curve.
+        """
         GFq = self.K
         if f == GFq.one or f == GFq.minus_one:
             return self.N
@@ -470,12 +581,17 @@ class Jq255Curve:
         return Jq255Curve.Point(self, E*(UU**2), EE*(UU**2), U*UU*EE, (U**2)*EE)
 
     def MapToCurve(self, bb):
-        """
-        Map the provided bytes into a field element (by decoding the
-        bytes into an integer with unsigned little-endian convention,
-        then reducing the integer modulo the field order), then the
-        field into a group element. Output distribution is not uniform;
-        for a proper hash-to-group operation, see HashToCurve().
+        """Maps bytes to a curve point.
+
+        The bytes are decoded into an integer, reduced modulo the field order,
+        and then mapped to a group element. The output distribution is not
+        uniform. For a proper hash-to-group operation, see HashToCurve().
+
+        Args:
+            bb: The bytes to map.
+
+        Returns:
+            A point on the curve.
         """
         f = self.K(int.from_bytes(bb, byteorder='little'))
         if self.name == 'jq255e':
@@ -485,10 +601,22 @@ class Jq255Curve:
         else:
             raise Exception('Field-to-group unimplemented for this curve')
 
-    # Points internally use extended (E:Z:U:T) coordinates, with:
-    #    e == E/Z   u == U/Z   u^2 == T/Z   Z != 0
     class Point:
+        """Represents a point on a jq255 curve.
+
+        Points are represented internally using extended (E:Z:U:T) coordinates.
+        """
+
         def __init__(self, curve, E, Z, U, T):
+            """Initializes a Point instance.
+
+            Args:
+                curve: The curve this point belongs to.
+                E: The E coordinate.
+                Z: The Z coordinate.
+                U: The U coordinate.
+                T: The T coordinate.
+            """
             self.curve = curve
             self.E = E
             self.Z = Z
@@ -496,8 +624,10 @@ class Jq255Curve:
             self.T = T
 
         def is_neutral(self):
-            """
-            Return True for the neutral element, False otherwise.
+            """Checks if the point is the neutral element.
+
+            Returns:
+                True if the point is the neutral element, False otherwise.
             """
             return self.U.is_zero()
 
@@ -508,6 +638,14 @@ class Jq255Curve:
             raise Exception('Curve mismatch')
 
         def __add__(self, other):
+            """Adds two points.
+
+            Args:
+                other: The point to add.
+
+            Returns:
+                The sum of the two points.
+            """
             (E1, Z1, U1, T1) = self.E, self.Z, self.U, self.T
             (E2, Z2, U2, T2) = self.coordinatesOfOther(other)
             ap = self.curve.ap
@@ -526,9 +664,11 @@ class Jq255Curve:
             return Jq255Curve.Point(self.curve, E3, Z3, U3, T3)
 
         def __neg__(self):
+            """Negates the point."""
             return Jq255Curve.Point(self.curve, self.E, self.Z, -self.U, self.T)
 
         def __sub__(self, other):
+            """Subtracts two points."""
             return self + (-other)
 
         def inner_xdouble_jq255e(self, k):
@@ -601,6 +741,14 @@ class Jq255Curve:
             return Jq255Curve.Point(self.curve, E, Z, U, T)
 
         def __mul__(self, n):
+            """Multiplies the point by a scalar.
+
+            Args:
+                n: The scalar to multiply by.
+
+            Returns:
+                The result of the scalar multiplication.
+            """
             # Make sure the scalar is in the proper field of scalars. This
             # ensures modular reduction if the source value is an integer.
             if isinstance(n, Zmod.Element) and (n.ring is self.curve.SF):
@@ -648,24 +796,29 @@ class Jq255Curve:
             return R
 
         def __rmul__(self, n):
+            """Multiplies the point by a scalar."""
             return self * n
 
         def __eq__(self, other):
+            """Checks if two points are equal."""
             (E1, Z1, U1, T1) = self.E, self.Z, self.U, self.T
             (E2, Z2, U2, T2) = self.coordinatesOfOther(other)
-            return U1*E2 == U2*E1
+            return U1 * E2 == U2 * E1
 
         def __ne__(self, other):
+            """Checks if two points are not equal."""
             (E1, Z1, U1, T1) = self.E, self.Z, self.U, self.T
             (E2, Z2, U2, T2) = self.coordinatesOfOther(other)
-            return U1*E2 != U2*E1
+            return U1 * E2 != U2 * E1
 
         def eu(self):
-            """
-            Get the (e,u) coordinates of a point representing this
-            group element. Each element has two possible representations
-            as a point, exactly one of which has a non-negative coordinate
-            e; this is the one which is returned here.
+            """Gets the (e,u) coordinates of the point.
+
+            Each group element has two possible representations as a point. This
+            method returns the one with a non-negative e coordinate.
+
+            Returns:
+                A tuple containing the e and u coordinates.
             """
             iZ = 1/self.Z
             e = self.E*iZ
@@ -739,22 +892,25 @@ Jq255s = Jq255Curve('jq255s')
 import hashlib
 import os
 
-def Keygen(curve, sh = None):
-    """
-    Generate a new keypair. If sh is provided, then it must be an object
-    that implements a function digest(len), that outputs 'len' bytes,
-    and can be invoked repeatedly if needed to get more bytes. An
-    instance of SHAKE128 or SHAKE256, already loaded with a random seed,
-    is appropriate. If sh is not provided (or is None), then the
-    OS-provided random generator (os.urandom()) is used.
+def Keygen(curve, sh=None):
+    """Generates a new key pair.
 
-    Returned value is the private key (as a scalar instance).
+    If sh is provided, it must be an object that implements a digest(len)
+    function, which outputs 'len' bytes. If sh is not provided, os.urandom()
+    is used.
+
+    Args:
+        curve: The curve to use.
+        sh: An optional digest object.
+
+    Returns:
+        The private key.
     """
-    if sh == None:
+    if sh is None:
         while True:
             bb = os.urandom(curve.encodedLen)
             sk = curve.SF.DecodeReduce(bb)
-            if not(sk.is_zero()):
+            if not (sk.is_zero()):
                 return sk
     else:
         j = 0
@@ -765,41 +921,69 @@ def Keygen(curve, sh = None):
                 return sk
             j += 1
 
+
 def EncodePrivate(sk):
-    """
-    Encode a private key into bytes (exactly 32 bytes for both
-    jq255e and jq255s).
+    """Encodes a private key into bytes.
+
+    Args:
+        sk: The private key.
+
+    Returns:
+        The encoded private key.
     """
     return bytes(sk)
 
+
 def DecodePrivate(curve, bb):
-    """
-    Decode a private key from bytes. Note that the length must match the
-    expected value (32 bytes for both jq255e and jq255s) and the value
-    is verified to be in the proper range (1 to r-1, with r being the
-    prime order of the jq255* group).
+    """Decodes a private key from bytes.
+
+    Args:
+        curve: The curve to use.
+        bb: The bytes to decode.
+
+    Returns:
+        The decoded private key.
     """
     sk = curve.SF.Decode(bb)
     if sk.is_zero():
         raise Exception('Invalid private key (zero)')
     return sk
 
+
 def MakePublic(curve, sk):
-    """
-    Make a public key (curve point) out of a private key.
+    """Creates a public key from a private key.
+
+    Args:
+        curve: The curve to use.
+        sk: The private key.
+
+    Returns:
+        The public key.
     """
     return curve.G * sk
 
+
 def EncodePublic(pk):
-    """
-    Encode a public key into bytes.
+    """Encodes a public key into bytes.
+
+    Args:
+        pk: The public key.
+
+    Returns:
+        The encoded public key.
     """
     return bytes(pk)
 
+
 def DecodePublic(curve, bb):
-    """
-    Decode a public key from bytes. Invalid points are rejected. The
-    neutral element is NOT accepted as a public key.
+    """Decodes a public key from bytes.
+
+    Args:
+        curve: The curve to use.
+        bb: The bytes to decode.
+
+    Returns:
+        The decoded public key.
     """
     pk = curve.Decode(bb)
     if pk.is_neutral():
@@ -807,33 +991,15 @@ def DecodePublic(curve, bb):
     return pk
 
 def ECDH(sk, pk, peer_pk):
-    """
-    Do an ECDH key exchange. sk is our private key; pk is the matching
-    public key (normally generated from sk with makePublic()). peer_pk
-    is the public key received from the peer.
+    """Performs an ECDH key exchange.
 
-    peer_pk may be either a decoded point (from decodePublic()), or
-    directly the received bytes (as an array of bytes or a 'bytes' object).
-    If peer_pk is a decoded point, on the same curve as our public key,
-    and not the neutral point, then the process cannot fail.
+    Args:
+        sk: Our private key.
+        pk: Our public key.
+        peer_pk: The peer's public key.
 
-    If peer_pk is provided in encoded format (as bytes), then this
-    function decodes it internally. Upon decoding failure, or if the
-    bytes encode the neutral point, which is not a valid public key,
-    then the alternate key derivation is used: the ECDH() function does
-    not fail, but instead generates a secret key in a way which is
-    deterministic from the exchanged public values, and our private key.
-    External attackers cannot distinguish between a success or a
-    failure; this is meant for some (rare) protocols in which exchanged
-    points are masked, and outsiders shall not be able to find out
-    whether a given sequence of bytes is the masked value of a proper
-    point or not.
-
-    Returned value are:
-       (key, ok)
-    with:
-       key   the generated secret, of length 32 bytes
-       ok    boolean, True for success, False for failure
+    Returns:
+        A tuple containing the shared secret and a boolean indicating success.
     """
     curve = pk.curve
     enc_peer_pk = bytes(peer_pk)
@@ -911,6 +1077,17 @@ HASHNAME_BLAKE2S     = b'blake2s'
 #   An empty string (binary or not) is converted to None
 #   A non-empty text string is encoded into UTF-8
 def normalize_hash_name(hashname):
+    """Normalizes a hash function name.
+
+    An empty string is converted to None. A non-empty text string is encoded
+    into UTF-8.
+
+    Args:
+        hashname: The hash function name.
+
+    Returns:
+        The normalized hash function name.
+    """
     if hashname is None or hashname == '' or hashname == b'':
         return None
     if isinstance(hashname, str):
@@ -919,10 +1096,19 @@ def normalize_hash_name(hashname):
         raise Exception('Invalid object type for a hash function name')
     return hashname
 
-# Prepare the message; if hashname is None or empty, then this is a
-# raw input, otherwise hv is pre-hashed data with the specified hash
-# function.
 def prepare_message(hv, hashname):
+    """Prepares a message for signing or hashing.
+
+    If hashname is None or empty, this is a raw input. Otherwise, hv is
+    pre-hashed data with the specified hash function.
+
+    Args:
+        hv: The message or hash value.
+        hashname: The name of the hash function.
+
+    Returns:
+        The prepared message.
+    """
     hashname = normalize_hash_name(hashname)
     if hashname is None:
         return b'\x52' + hv
@@ -930,6 +1116,17 @@ def prepare_message(hv, hashname):
         return b'\x48' + hashname + b'\x00' + hv
 
 def generate_nonce(sk, pk, M, seed):
+    """Generates a nonce for signing.
+
+    Args:
+        sk: The private key.
+        pk: The public key.
+        M: The message.
+        seed: An optional seed.
+
+    Returns:
+        The generated nonce.
+    """
     sh = hashlib.blake2s()
     sh.update(bytes(sk))
     sh.update(bytes(pk))
@@ -940,6 +1137,16 @@ def generate_nonce(sk, pk, M, seed):
     return pk.curve.SF(int.from_bytes(bb, byteorder='little'))
 
 def make_challenge(R, pk, M):
+    """Creates a challenge for signing.
+
+    Args:
+        R: The nonce point.
+        pk: The public key.
+        M: The message.
+
+    Returns:
+        The generated challenge.
+    """
     sh = hashlib.blake2s()
     sh.update(bytes(R))
     sh.update(bytes(pk))
@@ -947,6 +1154,17 @@ def make_challenge(R, pk, M):
     return sh.digest()[0:16]  # 32-byte output is truncated to 16 bytes
 
 def sign_inner(sk, pk, M, seed):
+    """Inner implementation of the signing algorithm.
+
+    Args:
+        sk: The private key.
+        pk: The public key.
+        M: The message to sign.
+        seed: An optional seed.
+
+    Returns:
+        The signature.
+    """
     curve = pk.curve
     k = generate_nonce(sk, pk, M, seed)
     R = k*curve.G
@@ -956,6 +1174,16 @@ def sign_inner(sk, pk, M, seed):
     return c + bytes(s)       # Concatenation of c and encoded s
 
 def verify_inner(pk, sig, M):
+    """Inner implementation of the verification algorithm.
+
+    Args:
+        pk: The public key.
+        sig: The signature to verify.
+        M: The message.
+
+    Returns:
+        True if the signature is valid, False otherwise.
+    """
     curve = pk.curve
     if len(sig) != 48:
         return False
@@ -969,49 +1197,47 @@ def verify_inner(pk, sig, M):
     c2 = make_challenge(R, pk, M)
     return c == c2       # Comparison of two 16-byte sequences
 
-def Sign(sk, pk, hashname, hv, seed = b''):
-    """
-    Sign the provided (hashed) data 'hv'. The signer's private (sk) and
-    public (pk) keys are used. The data is assumed to have been hashed
-    with the hash function identified by 'hashname' (hash function names
-    are lowercase and use no punctuation, e.g. 'sha256' for SHA-256);
-    if the input data provided as 'hv' is the raw unhashed data, then
-    'hashname' should be None or an empty string. Binary strings can also
-    be used as hash function names.
+def Sign(sk, pk, hashname, hv, seed=b''):
+    """Signs a message.
 
-    Using raw data makes the signature engine resilient to collision
-    attacks on hash functions, but it also makes streamed processing
-    harder for memory-constrained systems. Using a collision-resistant
-    hash function (e.g. BLAKE2s or SHA3-256) is recommended.
+    Args:
+        sk: The private key.
+        pk: The public key.
+        hashname: The name of the hash function to use.
+        hv: The message or hash value to sign.
+        seed: An optional seed.
 
-    The 'seed' is an optional binary string that can augment the internal
-    generation of the per-secret signature. Without a seed, deterministic
-    generation is used, which is safe. An extra non-constant seed value
-    (which needs not be random) makes signatures randomized; it can also
-    provide some extra resilience against fault attacks (of course, if
-    fault attacks are an issue, then side channels are also an issue,
-    and this reference implementation shall not be used since it is not
-    resistant to side channels).
+    Returns:
+        The signature.
     """
     return sign_inner(sk, pk, prepare_message(hv, hashname), seed)
 
+
 def Verify(pk, sig, hashname, hv):
-    """
-    Verify the signature 'sig' (bytes) over the provided (hashed) data
-    'hv' (hashed with the function identified by 'hashname'; use None or
-    the empty string b'' if data is unhashed) against the public key pk.
-    Returned value is True on success (signature is valid for this
-    public key and that data), False otherwise.
+    """Verifies a signature.
+
+    Args:
+        pk: The public key.
+        sig: The signature to verify.
+        hashname: The name of the hash function to use.
+        hv: The message or hash value.
+
+    Returns:
+        True if the signature is valid, False otherwise.
     """
     return verify_inner(pk, sig, prepare_message(hv, hashname))
 
+
 def HashToCurve(curve, hashname, hv):
-    """
-    Hash the provided input data into a curve point. The data (hv) is
-    either raw unhashed data, or a hash value if the data was pre-hashed.
-    'hash_name' identifies the hash function used for pre-hashing; use None
-    or b'' (empty string) for raw unhashed data. Returned point can be any
-    point on the group, including the neutral N.
+    """Hashes data to a curve point.
+
+    Args:
+        curve: The curve to use.
+        hashname: The name of the hash function to use.
+        hv: The data to hash.
+
+    Returns:
+        A point on the curve.
     """
     M = prepare_message(hv, hashname)
     sh = hashlib.blake2s()

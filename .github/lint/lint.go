@@ -1,3 +1,5 @@
+// This program checks that all specs in the root directory are listed in the
+// README.md file.
 package main
 
 import (
@@ -8,6 +10,8 @@ import (
 	"strings"
 )
 
+// main is the entry point of the program. It checks that all specs in the root
+// directory are listed in the README.md file.
 func main() {
 	specs, err := filepath.Glob("../../*.md")
 	if err != nil {
@@ -21,7 +25,7 @@ func main() {
 		return strings.ToLower(specs[i]) < strings.ToLower(specs[j])
 	})
 
-	readme, err := os.ReadFile("../README.md")
+	readme, err := os.ReadFile("../../README.md")
 	if err != nil {
 		panic(err)
 	}

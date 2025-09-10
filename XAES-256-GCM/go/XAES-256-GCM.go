@@ -1,3 +1,5 @@
+// Package xaes256gcm implements the XAES-256-GCM AEAD specified in
+// https://c2sp.org/XAES-256-GCM.
 package xaes256gcm
 
 import (
@@ -8,9 +10,13 @@ import (
 )
 
 const (
-	KeySize   = 32
+	// KeySize is the size of the key used by this AEAD, in bytes.
+	KeySize = 32
+	// NonceSize is the size of the nonce used by this AEAD, in bytes.
 	NonceSize = 24
-	Overhead  = 16
+	// Overhead is the maximum difference in length between a plaintext and its
+	// ciphertext.
+	Overhead = 16
 )
 
 type xaes256gcm struct {
@@ -18,6 +24,7 @@ type xaes256gcm struct {
 	k1 [aes.BlockSize]byte
 }
 
+// New returns a XAES-256-GCM AEAD that uses the given 256-bit key.
 func New(key []byte) (cipher.AEAD, error) {
 	if len(key) != KeySize {
 		return nil, errors.New("xaes256gcm: bad key length")
@@ -38,10 +45,13 @@ func New(key []byte) (cipher.AEAD, error) {
 	return x, nil
 }
 
+// NonceSize returns the size of the nonce that must be passed to Seal and Open.
 func (*xaes256gcm) NonceSize() int {
 	return NonceSize
 }
 
+// Overhead returns the maximum difference in length between a plaintext and its
+// ciphertext.
 func (*xaes256gcm) Overhead() int {
 	return Overhead
 }
@@ -59,6 +69,9 @@ func (x *xaes256gcm) deriveKey(nonce []byte) []byte {
 	return k
 }
 
+// Seal encrypts and authenticates plaintext, authenticates the
+// additionalData and appends the result to dst, returning the updated
+// slice. The nonce must be 24 bytes long.
 func (x *xaes256gcm) Seal(dst, nonce, plaintext, additionalData []byte) []byte {
 	if len(nonce) != NonceSize {
 		panic("xaes256gcm: bad nonce length")
@@ -72,6 +85,10 @@ func (x *xaes256gcm) Seal(dst, nonce, plaintext, additionalData []byte) []byte {
 
 var errOpen = errors.New("xaes256gcm: message authentication failed")
 
+// Open decrypts and authenticates ciphertext, authenticates the
+// additionalData and, if successful, appends the resulting plaintext
+// to dst, returning the updated slice. The nonce must be 24 bytes long and the
+// ciphertext must be authentic.
 func (x *xaes256gcm) Open(dst, nonce, ciphertext, additionalData []byte) ([]byte, error) {
 	if len(nonce) != NonceSize {
 		return nil, errors.New("xaes256gcm: bad nonce length")

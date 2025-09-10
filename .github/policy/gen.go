@@ -1,3 +1,4 @@
+// This program generates a policy.yml file from a template.
 package main
 
 import (
@@ -11,6 +12,8 @@ import (
 
 //go:generate go run .
 
+// main is the entry point of the program. It generates a policy.yml file from a
+// template.
 func main() {
 	specs, err := filepath.Glob("../../*.md")
 	if err != nil {

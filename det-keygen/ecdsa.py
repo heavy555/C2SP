@@ -8,6 +8,18 @@ from cryptography.hazmat.primitives import serialization
 
 
 def det_ecdsa_keygen(seed: bytes, curve: ec.EllipticCurve) -> ec.EllipticCurvePrivateKey:
+    """Deterministically generate an ECDSA private key from a seed.
+
+    This function implements the deterministic key generation algorithm described in
+    the specification.
+
+    Args:
+        seed: The seed to use for key generation. Must be at least 16 bytes.
+        curve: The elliptic curve to use.
+
+    Returns:
+        The generated private key.
+    """
     if len(seed) < 16:
         raise ValueError("Seed must be at least 16 bytes long")
 
@@ -75,6 +87,7 @@ def det_ecdsa_keygen(seed: bytes, curve: ec.EllipticCurve) -> ec.EllipticCurvePr
 
 
 def main():
+    """Generate test vectors for deterministic ECDSA key generation."""
     vectors = []
 
     def add_vector(curve, seed):

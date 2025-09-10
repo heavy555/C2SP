@@ -1,3 +1,5 @@
+// This program updates the MAINTAINERS.md file by fetching team information from
+// GitHub.
 package main
 
 import (
@@ -11,12 +13,15 @@ import (
 	"github.com/google/go-github/v73/github"
 )
 
+// TeamInfo holds the name and members of a GitHub team.
 type TeamInfo struct {
 	Name    string
 	Members []string
 }
 
 func main() {
+	// This program fetches the members of the stewards and maintainers teams from
+	// GitHub and updates the MAINTAINERS.md file.
 	token := os.Getenv("GITHUB_TOKEN")
 	if token == "" {
 		log.Fatalf("GITHUB_TOKEN environment variable is required")
@@ -100,6 +105,7 @@ func main() {
 	log.Printf("Successfully updated %s", outputPath)
 }
 
+// getTeamInfo fetches the members of a given team from GitHub.
 func getTeamInfo(ctx context.Context, client *github.Client, teamSlug string) (TeamInfo, error) {
 	members, _, err := client.Teams.ListTeamMembersBySlug(
 		ctx, "C2SP", teamSlug, &github.TeamListTeamMembersOptions{},

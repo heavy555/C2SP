@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
+// This program implements the ChaCha8 stream cipher.
 package main
 
 import (
@@ -51,6 +52,8 @@ func main() {
 	}
 }
 
+// ChaCha8 generates a key stream of len(dst) bytes from a 32-byte key and writes
+// it to dst.
 func ChaCha8(key, dst []byte) {
 	k := [8]uint32{
 		binary.LittleEndian.Uint32(key[0:4]),
